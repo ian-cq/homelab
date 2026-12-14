@@ -70,8 +70,15 @@ rabbitmq:
   pullPolicy: IfNotPresent
 
 minio:
-  image: minio/minio:latest
-  image_mc: minio/mc:latest
+  # 2026-12-15: MinIO archived its community edition (Feb/Apr 2026) and deleted
+  # the docker.io/minio/* repositories outright — `minio/minio:latest` and
+  # `minio/mc:latest` now fail with `pull access denied ... insufficient_scope`
+  # rather than a 404, so this broke silently and only surfaced as
+  # ImagePullBackOff. Upstream plane-ce fixed it in chart 1.9.2 by switching to
+  # the pgsty fork: same S3 API, same MINIO_* env vars, same on-disk format, so
+  # it drops into this older chart unchanged. Verified pullable on the node.
+  image: docker.io/pgsty/silo:RELEASE.2026-09-16T00-00-00Z
+  image_mc: docker.io/pgsty/mc:RELEASE.2026-09-16T00-00-00Z
   local_setup: true
   pullPolicy: IfNotPresent
   root_password: password
