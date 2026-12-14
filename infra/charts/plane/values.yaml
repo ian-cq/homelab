@@ -7,9 +7,13 @@
 # - All app services use clusterIP: None (headless). HTTPRoute targets are
 #   the headless Services; cilium-envoy routes by endpoints.
 # - The chart's built-in Ingress is disabled (we use Gateway-API HTTPRoute).
-# - All stateful workloads are pinned to the longhorn StorageClass because
-#   the cluster has two StorageClasses both marked default (local-path and
+# - All stateful workloads are pinned to an explicit storageClass because the
+#   cluster has had two StorageClasses both marked default (local-path and
 #   longhorn). Without an explicit class the PVC binding is ambiguous.
+# - As of the 2026-12-14 rebuild the cluster has NO Longhorn: only
+#   `local-path` exists. `longhorn` is left as the value here and the actual
+#   pin is overridden to `local-path` by patch-storage.yaml (wired in
+#   kustomization.yaml), so restoring Longhorn is a one-file delete.
 # - SECRET_KEY and LIVE_SERVER_SECRET_KEY were generated locally (openssl
 #   rand -hex 32) and overridden here so we are not running with the
 #   well-known chart defaults. These should eventually move to 1Password
@@ -47,7 +51,11 @@ postgres:
   image: postgres:15.7-alpine
   servicePort: 5432
   storageClass: longhorn
-  volumeSize: 10Gi
+  # 2026-12-14: 10Gi -> 5Gi. k3s local-path does not enforce `storage:`, so the
+  # request only sets what the PVC *reports*; total across the four volumes must
+  # still stay under the node's free root filesystem or Plane quietly grows
+  # until DiskPressure evicts the whole single-node cluster.
+  volumeSize: 5Gi
   pullPolicy: IfNotPresent
 
 rabbitmq:
@@ -69,7 +77,9 @@ minio:
   root_password: password
   root_user: admin
   storageClass: longhorn
-  volumeSize: 20Gi
+  # 2026-12-14: 20Gi -> 5Gi, same local-path rationale as postgres. MinIO only
+  # holds uploads here; raise it again with the backing volume, not ahead of it.
+  volumeSize: 5Gi
   env:
     minio_endpoint_ssl: false
 

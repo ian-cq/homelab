@@ -23,3 +23,8 @@ patches:
     target:
       kind: ConfigMap
       name: plane-app-vars
+  # 2026-12-14: no Longhorn on the rebuilt cluster -> local-path. See the file
+  # for why this is a kind selector rather than four named patches.
+  - path: patch-storage.yaml
+    target:
+      kind: StatefulSet

@@ -1,0 +1,27 @@
+# Re-pin the four chart-rendered StatefulSet volumeClaimTemplates from
+# `longhorn` to `local-path`.
+#
+# 2026-12-14: the host was rebuilt and Longhorn was deliberately not
+# reinstalled — `local-path` is the cluster's only StorageClass. values.yaml
+# still asks for `longhorn` (it is correct for the pre-rebuild cluster and for
+# anyone replaying this repo elsewhere), so we override it at the kustomize
+# layer instead of editing the values: one file to delete when Longhorn comes
+# back, and `values.yaml` stays upstream-faithful.
+#
+# Why a target selector rather than four named patches: the chart renders
+# plane-{pgdb,minio,redis,rabbitmq}-wl, each with exactly one
+# volumeClaimTemplates[0] entry. Selecting on kind means a fifth stateful
+# component added by a future chart version is picked up automatically instead
+# of silently staying pinned to a StorageClass that does not exist — which is
+# the failure mode we are fixing (Pending PVC -> no headless-Service
+# endpoints -> `plane-pgdb.plane.svc.cluster.local: Name does not resolve` ->
+# plane-api / plane-live / plane-worker crash-looping).
+#
+# NOTE: PVC .spec.storageClassName is immutable and StatefulSet
+# .spec.volumeClaimTemplates is immutable. Changing this file therefore
+# requires deleting the existing PVCs *and* the StatefulSets before the next
+# sync. See the runbook in the plan; on a fresh install nothing to lose, on a
+# populated instance this is a data-destroying operation.
+- op: replace
+  path: /spec/volumeClaimTemplates/0/spec/storageClassName
+  value: local-path
