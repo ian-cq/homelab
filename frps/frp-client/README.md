@@ -28,7 +28,7 @@ Internet ─▶ VPS (47.250.55.24:443)
                  ▼
         Envoy Gateway data-plane Pod
         Service gateway/envoy-gateway-public-<hash>
-        ClusterIP: 10.43.201.212  (pinned, see below)
+        ClusterIP: 10.43.190.154  (controller-allocated, see below)
                  │  Gateway listener terminates TLS (cert-manager)
                  ▼
             HTTPRoutes → backend Services
@@ -54,7 +54,7 @@ Live deploy state on the host:
 
 ## The ClusterIP contract (read this before touching the Gateway)
 
-`frpc.toml` hard-codes `localIP = 10.43.201.212`. This is the ClusterIP
+`frpc.toml` hard-codes `localIP = 10.43.190.154`. This is the ClusterIP
 of `Service gateway/envoy-gateway-public-<hash>`, which is **owned and
 allocated by the envoy-gateway controller**, not declared in git. The
 Gateway-API spec has no `clusterIP` field on Gateway/EnvoyProxy, so we
@@ -79,8 +79,13 @@ pinned it manually.
 5. Scale the controller back to `replicas=1`. It adopts the existing
    Service rather than recreating it.
 
-The pinned manifest is preserved at `/tmp/eg-public-svc-pinned.yaml`
-on the homelab host (not in git — operator-owned object).
+The pinned manifest was kept at `/tmp/eg-public-svc-pinned.yaml` on the
+homelab host (never in git — operator-owned object), so it did not survive
+the reboot that preceded 2026-12-14. That manual pin is now **gone**: when
+the Service was recreated the controller allocated a fresh ClusterIP
+(`10.43.201.212` → `10.43.190.154`) and a new nodePort (`30269` → `31080`).
+`frpc.toml` tracks the live controller-allocated value instead. Treat the
+procedure above as history, and the "re-pin" below as the actual workflow.
 
 ### When the pin breaks
 
@@ -129,11 +134,16 @@ External traffic to `*.62a.quanianitis.com` failing? Walk the chain:
 systemctl is-active frpc
 
 # 2. Does its local target answer?
-curl -sk --resolve argocd.62a.quanianitis.com:443:10.43.201.212 \
+curl -sk --resolve argocd.62a.quanianitis.com:443:10.43.190.154 \
   https://argocd.62a.quanianitis.com/ -o /dev/null -w '%{http_code}\n'
+# Expect 401 (Envoy + OIDC reachable). `--resolve` only applies to the port
+# named inside it — a mismatched port silently bypasses the override.
 
 # 3. Does the VPS-side frps see the tunnel?
-ssh root@47.250.55.24 'systemctl status frps; ss -tlnp | grep :443'
+ssh root@47.250.55.24 'systemctl is-active frps; ss -lntp | grep -E ":(443|7000) "'
+# frps binds :443 only AFTER the gateway-https proxy registers. Seeing
+# :7000 without :443 means frps refused it — check that frps.toml
+# allowPorts contains { start = 443, end = 443 }, then `systemctl restart frps`.
 
 # 4. End-to-end via the VPS
 curl -sI https://argocd.62a.quanianitis.com/ | head -5
@@ -143,11 +153,22 @@ Step 2 failing while pods are healthy = ClusterIP drifted; re-pin.
 Step 2 working and step 4 failing = frps/frpc tunnel, check the token
 and `journalctl -u frpc`.
 
+If `ssh -p 2222 <vps>` connects but HTTPS does not, the tunnel
+half-registered: frps accepted `ssh` and refused `gateway-https`. That is
+always `allowPorts` on the server — a refused proxy does not stop frps from
+starting, and the client logs it as `start proxy success` only when allowed.
+
 ## What this README does not cover
 
 - VPS-side frps config — lives on `root@47.250.55.24`, see
   `/etc/frp/frps.toml` on that host.
 - TLS termination — handled inside the cluster by cert-manager +
   Envoy Gateway listener. frps/frpc are TCP passthrough only.
-- DNS — `*.62a.quanianitis.com` A records point to `47.250.55.24`,
-  managed in the registrar, not in this repo.
+- DNS — the **wildcard** A records `*` in `62a.quanianitis.com` and
+  `*` in `api.quanianitis.com` point at the VPS IP, managed in
+  Cloudflare, not in this repo. Keep them DNS-only (grey cloud):
+  orange-cloud proxying breaks frp's TCP passthrough and the SSH tunnel.
+- The auth token — `op://quanianitis.com/frp-auth-token/password`. There is
+  no vault named `Homelab`, so the `OP_ITEM` default in the Makefile fails,
+  and `op` is not installed on this host; write `/etc/frp/frpc.env` from the
+  Mac instead.

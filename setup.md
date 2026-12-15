@@ -622,7 +622,7 @@ The cluster has two distinct networking layers; mixing them up is the single mos
 - **FRP** (external edge → cluster ingress).
   `frpc.service` on the host dials a remote `frps` on the VPS at
   `47.250.55.24:7000` and forwards `:443` to the Envoy Gateway
-  Service ClusterIP `10.43.201.212:443` (svc
+  Service ClusterIP `10.43.190.154:443` (svc
   `gateway/envoy-gateway-public-1e7f3513`). The Service is
   type=LoadBalancer but k3s is started with `--disable=servicelb`, so
   the external IP stays `<pending>` and FRP punches the ClusterIP
@@ -635,7 +635,7 @@ The cluster has two distinct networking layers; mixing them up is the single mos
 ```
 client → DNS *.62a.quanianitis.com → VPS 47.250.55.24:443
        → frps → tcp passthrough → frpc on quanianitis-01
-       → 10.43.201.212:443 (envoy-gateway-public-1e7f3513 ClusterIP)
+       → 10.43.190.154:443 (envoy-gateway-public-1e7f3513 ClusterIP)
        → Envoy Gateway listener (terminates TLS, applies SecurityPolicy)
        → HTTPRoute match by Host header
        → backend Service (e.g. argocd-server.argocd.svc:80)
