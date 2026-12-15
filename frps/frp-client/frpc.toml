@@ -4,7 +4,7 @@
 # Using the VPS IP directly. The DNS name 62a.quanianitis.com currently
 # resolves to a different (IPv6) address; swap back to the hostname once
 # the A record points at this IP.
-serverAddr = "103.40.207.125"
+serverAddr = "47.250.55.24"
 serverPort = 7000
 
 # Authentication — token loaded from environment via systemd EnvironmentFile
@@ -40,7 +40,7 @@ log.maxDays = 7
 name = "gateway-https"
 type = "tcp"
 remotePort = 443
-localIP = "10.43.201.212"
+localIP = "10.43.190.154"
 localPort = 443
 
 # TCP: SSH access to homelab

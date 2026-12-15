@@ -1,7 +1,7 @@
 # frpc — homelab edge tunnel
 
 Host-level systemd unit that publishes the homelab Gateway and SSH to a
-public VPS (`103.40.207.125`). Single point of ingress for the
+public VPS (`47.250.55.24`). Single point of ingress for the
 `*.62a.quanianitis.com` namespace.
 
 ## Why frpc lives on the host (not in k8s)
@@ -19,7 +19,7 @@ first.
 ## Topology
 
 ```
-Internet ─▶ VPS (103.40.207.125:443)
+Internet ─▶ VPS (47.250.55.24:443)
                  │  frps
                  │  TCP passthrough
                  ▼
@@ -133,7 +133,7 @@ curl -sk --resolve argocd.62a.quanianitis.com:443:10.43.201.212 \
   https://argocd.62a.quanianitis.com/ -o /dev/null -w '%{http_code}\n'
 
 # 3. Does the VPS-side frps see the tunnel?
-ssh debian@103.40.207.125 'systemctl status frps; ss -tlnp | grep :443'
+ssh root@47.250.55.24 'systemctl status frps; ss -tlnp | grep :443'
 
 # 4. End-to-end via the VPS
 curl -sI https://argocd.62a.quanianitis.com/ | head -5
@@ -145,9 +145,9 @@ and `journalctl -u frpc`.
 
 ## What this README does not cover
 
-- VPS-side frps config — lives on `debian@103.40.207.125`, see
+- VPS-side frps config — lives on `root@47.250.55.24`, see
   `/etc/frp/frps.toml` on that host.
 - TLS termination — handled inside the cluster by cert-manager +
   Envoy Gateway listener. frps/frpc are TCP passthrough only.
-- DNS — `*.62a.quanianitis.com` A records point to `103.40.207.125`,
+- DNS — `*.62a.quanianitis.com` A records point to `47.250.55.24`,
   managed in the registrar, not in this repo.

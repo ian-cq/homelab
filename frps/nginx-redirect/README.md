@@ -4,7 +4,7 @@ HTTP→HTTPS edge redirect for the VPS frontend.
 
 ## Role
 
-Plain `:80` on the VPS (`103.40.207.125`) used to be claimed by frps as
+Plain `:80` on the VPS (`47.250.55.24`) used to be claimed by frps as
 `vhostHTTPPort = 80`, but no frpc proxies use the HTTP vhost mechanism —
 it sat idle. Browsers hitting `http://<host>.62a.quanianitis.com` got a
 connection-reset or a 404 from frps.

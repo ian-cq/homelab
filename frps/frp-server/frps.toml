@@ -12,19 +12,20 @@ bindPort = 7000
 
 # Authentication
 auth.method = "token"
-auth.token = "CHANGE_ME"
+auth.token = "a56e12605fe586f53072bd94375a7373375ccd874384e5d1ca3b9963f4f6c9b8"
 
 # Dashboard — localhost only, access via SSH tunnel
 webServer.addr = "127.0.0.1"
 webServer.port = 7500
 webServer.user = "admin"
-webServer.password = "CHANGE_ME"
+webServer.password = "34c4bd819b89d8b8d970297bc4b991d5"
 
 # TLS between frpc <-> frps control channel
 transport.tls.force = true
 
 # Allowed TCP proxy ports (whitelist only what you need)
 allowPorts = [
+  { start = 443, end = 443 },
   { start = 2222, end = 2222 },
 ]
 
