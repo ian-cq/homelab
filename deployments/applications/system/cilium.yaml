@@ -23,12 +23,11 @@ spec:
       jsonPointers:
         - /status
   syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
+    # Manual only. Two reasons, both must be cleared before automated is safe:
+    # this path pins cilium 1.17.3 while the node runs 1.20.5, and values.yaml
+    # still sets k8sServiceHost to the pre-rebuild hostname quanianitis-01.
+    # On 2026-12-19 an automated sync here downgraded the only node's CNI.
     syncOptions:
-      # Held: this repo pins cilium 1.17.3 but the live release is 1.20.5.
-      # An automated sync would downgrade the CNI on a running single-node cluster.
       - DisableAutoSync=true
       - RespectIgnoreDifferences=true
       - CreateNamespace=true

@@ -14,12 +14,9 @@ spec:
     targetRevision: HEAD
   project: default
   syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
+    # Manual only: the 2 TB media disk is not mounted on node quanianitis (no /data),
+    # so the local PV would be created on the nvme root FS this PV exists to avoid.
     syncOptions:
-      # Held: the media disk is not mounted on node quanianitis (no /data), so the
-      # local PV would silently land on the nvme root FS this PV exists to avoid.
       - DisableAutoSync=true
       - RespectIgnoreDifferences=true
       - CreateNamespace=true

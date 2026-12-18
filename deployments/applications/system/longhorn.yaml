@@ -14,11 +14,9 @@ spec:
     targetRevision: HEAD
   project: default
   syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
+    # Manual only until the Longhorn bring-up already in progress lands elsewhere;
+    # an automated sync races that work and pins the chart to 1.7.2.
     syncOptions:
-      # Held: Longhorn bring-up is owned by separate work; ArgoCD adopts it once installed.
       - DisableAutoSync=true
       - CreateNamespace=true
       - RespectIgnoreDifferences=true
