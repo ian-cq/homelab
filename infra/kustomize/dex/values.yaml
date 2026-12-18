@@ -16,20 +16,27 @@ image:
 config:
   issuer: https://auth.62a.quanianitis.com
 
-  # storage=memory is intentional for this single-node homelab:
-  #   - No dex CRDs to bootstrap, no persistent volume, no schema
-  #     migrations on upgrade.
-  #   - Cost: dex regenerates its OIDC signing keys on every pod
-  #     restart, so any browser session still holding an id_token
-  #     issued by the old signing key gets a JWKS `kid` mismatch on
-  #     next request through Envoy and must re-login. Acceptable
-  #     given ~1 active user.
-  # To eliminate the re-login cost, switch to `type: kubernetes` with
-  # `config.inCluster: true` AND install the dex CRDs
-  # (https://github.com/dexidp/dex/tree/master/examples/k8s). The
-  # chart's default RBAC already covers `dex.coreos.com/*`.
+  # Signing keys MUST survive a pod restart. With type=memory dex mints a
+  # fresh key on every start, so every browser holding an id_token signed
+  # by the previous key hits
+  # `jwt_authn_access_denied{Jwks_doesn't_have_key_to_match_kid_or_alg_from_Jwt}`
+  # on the public-oidc listener: Envoy's OIDC filter still sees a valid
+  # OauthHMAC/OauthExpires pair and forwards the request, then jwt_authn
+  # can't resolve the kid and answers 401 instead of re-running the auth
+  # flow. The session is then unrecoverable except via /logout.
+  #
+  # sqlite3 on a PVC keeps signing keys (and auth codes/refresh tokens)
+  # across restarts. Chosen over `type: kubernetes` because the dex chart
+  # ships no crds/, so it would add externally-managed dex.coreos.com CRDs
+  # as a second failure mode for the same benefit.
+  #
+  # Caveat: the DB must stay on a ReadWriteOnce-capable volume and
+  # replicaCount must remain 1 — local-path is node-local, so a pod moved
+  # to another node would not see the keys.
   storage:
-    type: memory
+    type: sqlite3
+    config:
+      file: /var/dex/dex.db
 
   web:
     http: 0.0.0.0:5556
@@ -103,10 +110,9 @@ serviceMonitor:
   enabled: false
 
 # Sensible pod hygiene: non-root, read-only rootfs, no privileged.
-# Dex writes nothing to durable disk with storage.type=memory, but it
-# does write an expanded copy of its config file (env-var interpolation)
-# to a temp file before loading. With readOnlyRootFilesystem the default
-# /tmp is unwritable, so we mount an emptyDir there.
+# Dex writes an expanded copy of its config file (env-var interpolation)
+# to a temp file before loading, so with readOnlyRootFilesystem /tmp must
+# be writable; /var/dex holds the sqlite3 DB from pvc.yaml.
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 1000
@@ -121,9 +127,14 @@ securityContext:
 volumes:
   - name: tmp
     emptyDir: {}
+  - name: data
+    persistentVolumeClaim:
+      claimName: dex-data
 volumeMounts:
   - name: tmp
     mountPath: /tmp
+  - name: data
+    mountPath: /var/dex
 
 resources:
   requests:
