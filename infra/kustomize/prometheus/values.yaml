@@ -17,9 +17,12 @@ server:
   resources:
     requests:
       cpu: 200m
-      memory: 512Mi
-    limits:
       memory: 1Gi
+    limits:
+      # bumped 2026-07-12: server was OOMKilled (exit 137) in a crashloop at the
+      # old 1Gi limit — the head/WAL-replay spike on startup exceeded it. 3Gi
+      # leaves headroom on the 16Gi node (~4Gi free) for the startup peak.
+      memory: 3Gi
 serverFiles:
   prometheus.yml:
     scrape_configs:
@@ -34,8 +37,12 @@ serverFiles:
               names:
                 - monitoring
         relabel_configs:
+          # fix 2026-07-12: the node-exporter Helm release creates the Service as
+          # "node-exporter-prometheus-node-exporter", not "node-exporter", so the
+          # old exact-match regex kept zero endpoints and node-exporter was never
+          # scraped (node_* metrics absent, Node Exporter dashboards blank).
           - source_labels: [__meta_kubernetes_service_name]
-            regex: node-exporter
+            regex: .*node-exporter.*
             action: keep
       - job_name: kubernetes-nodes
         scheme: https
