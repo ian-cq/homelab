@@ -86,12 +86,11 @@
 #
 # ---- Storage note --------------------------------------------------
 #
-# `storage.type: memory` in values.yaml keeps Dex stateless. Trade-off
-# is that all Dex replicas would each hold their own OAuth code-flow
-# session state, so the callback must land on the same replica that
-# started the flow. We run replicaCount=1 for that reason. If you
-# scale up, switch storage to `type: kubernetes` (CRD-backed shared
-# state).
+# `storage.type: sqlite3` on the `dex-data` PVC (pvc.yaml) keeps the OIDC
+# signing key across restarts, which is what stops stale id_tokens from
+# 401-ing at the Envoy jwt_authn filter. Keep replicaCount=1: the volume
+# is node-local RWO, and a second replica would either fail to attach it
+# or open the same sqlite file twice.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -100,6 +99,7 @@ namespace: gateway
 resources:
   - httproute.yaml
   - externalsecret-envoy-client.yaml
+  - pvc.yaml
 
 helmCharts:
   - name: dex

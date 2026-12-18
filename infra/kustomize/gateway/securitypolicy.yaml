@@ -25,16 +25,29 @@ spec:
       idToken: IdToken
       accessToken: AccessToken
     logoutPath: /logout
+    # Refresh before the access token dies so a long-lived tab does not
+    # bounce the user back through Dex every hour.
+    refreshToken: true
     scopes:
       - openid
       - email
       - profile
   jwt:
+    # optional=true only skips requests that carry no IdToken at all. A
+    # present-but-unverifiable token still 401s here, so this is not a
+    # substitute for stable Dex signing keys (see infra/kustomize/dex).
+    optional: true
     providers:
       - name: dex
         issuer: https://auth.62a.quanianitis.com
         remoteJWKS:
           uri: https://auth.62a.quanianitis.com/keys
+          # Dex rotates its signing key every expiry.signingKeys (6h
+          # default) and publishes old and new keys together, but a
+          # rotation still leaves a window where Envoy is validating
+          # fresh id_tokens against a cached key set. 300s made that
+          # window 5 minutes of 401s; 30s keeps it under a minute.
+          cacheDuration: 30s
         extractFrom:
           cookies:
             - IdToken
