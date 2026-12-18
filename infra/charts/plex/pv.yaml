@@ -49,4 +49,4 @@ spec:
             - key: kubernetes.io/hostname
               operator: In
               values:
-                - quanianitis-01
+                - quanianitis

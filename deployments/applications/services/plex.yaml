@@ -18,6 +18,9 @@ spec:
       prune: true
       selfHeal: true
     syncOptions:
+      # Held: the media disk is not mounted on node quanianitis (no /data), so the
+      # local PV would silently land on the nvme root FS this PV exists to avoid.
+      - DisableAutoSync=true
       - RespectIgnoreDifferences=true
       - CreateNamespace=true
       - ServerSideApply=true

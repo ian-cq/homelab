@@ -27,6 +27,9 @@ spec:
       prune: true
       selfHeal: true
     syncOptions:
+      # Held: this repo pins cilium 1.17.3 but the live release is 1.20.5.
+      # An automated sync would downgrade the CNI on a running single-node cluster.
+      - DisableAutoSync=true
       - RespectIgnoreDifferences=true
       - CreateNamespace=true
       - ServerSideApply=true

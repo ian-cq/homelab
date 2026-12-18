@@ -6,10 +6,10 @@ namespace: argocd
 resources:
   - httpbin.yaml
   - obsidian-livesync.yaml
-  - cloudflared.yaml
+  # - cloudflared.yaml  # disabled: cloudflared is not cluster-managed; public access via frpc + nginx host units
   - plane.yaml
   - firefly.yaml
   - duitku.yaml
   - n8n.yaml
   - plex.yaml
-  - ray.yaml
+  # - ray.yaml  # disabled: no GPU on node quanianitis (nvidia.com/gpu)

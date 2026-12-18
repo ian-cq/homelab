@@ -121,11 +121,11 @@ spec:
         app.kubernetes.io/name: plex
         app.kubernetes.io/component: app
     spec:
-      # The local PV for media is pinned to quanianitis-01 via node
+      # The local PV for media is pinned to quanianitis via node
       # affinity, so the pod naturally schedules here. Making it
       # explicit for clarity when the cluster grows.
       nodeSelector:
-        kubernetes.io/hostname: quanianitis-01
+        kubernetes.io/hostname: quanianitis
       securityContext:
         fsGroup: 1000
       containers:
