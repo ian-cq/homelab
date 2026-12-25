@@ -11,4 +11,4 @@ helmCharts:
     repo: https://kubernetes-csi.github.io/csi-driver-nfs
     version: 4.13.6
     releaseName: csi-driver-nfs
-    namespace: csi-driver-nfs
+    namespace: kube-system
