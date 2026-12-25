@@ -6,6 +6,7 @@ namespace: argocd
 resources:
   - cilium.yaml
   # - nvidia-device-plugin.yaml  # disabled: no GPU on node quanianitis (nvidia.com/gpu)
+  - nfs-csi-driver.yaml
   - prometheus.yaml
   - node-exporter.yaml
   - grafana.yaml
