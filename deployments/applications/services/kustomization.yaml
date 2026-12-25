@@ -5,7 +5,7 @@ namespace: argocd
 
 resources:
   - httpbin.yaml
-  - obsidian-livesync.yaml
+  # - obsidian-livesync.yaml
   # - cloudflared.yaml  # disabled: cloudflared is not cluster-managed; public access via frpc + nginx host units
   - plane.yaml
   - firefly.yaml
