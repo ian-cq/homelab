@@ -1,13 +1,14 @@
 ---
-# Homelab inventory — single server (quanianitis-01)
-# Run: ansible-playbook playbooks/site.yml -i inventory.yml
+# Homelab inventory — single server (quanianitis)
+# Run: ansible-playbook playbooks/site.yml -i inventory.yml \
+#        -e @~/.qoder/k3s-override/override.yml
 k3s_cluster:
   children:
     server:
       hosts:
-        quanianitis-01:
-          ansible_host: quanianitis-01  # Tailscale MagicDNS hostname
-          ansible_user: quanianitis
+        quanianitis:
+          ansible_host: 100.100.1.62  # Tailscale tailnet address (eno1 LAN: 192.168.1.62)
+          ansible_user: ianqchan
     agent:
       hosts: {}  # add future nodes here
 
@@ -20,18 +21,22 @@ k3s_cluster:
     cluster_context: quanianitis
     user_kubectl: true
 
-    # Homelab defaults: Traefik + servicelb + local-path enabled
-    # GPU runtime configured separately via containerd config template
-    # node-ip / advertise-address pinned to IPv4 (2026-07-04): the RTL8812AE WiFi
-    # brings up IPv6 SLAAC ~seconds after link-up. If k3s starts before that,
-    # etcd fails with `bind: cannot assign requested address` on [2001:...]:2380
-    # and the whole server crash-loops until the SLAAC address appears.
+    # Cilium-mode cluster: flannel, kube-proxy, network-policy, Traefik and servicelb
+    # are all switched OFF via extra_server_args in the external override file
+    # (~/.qoder/k3s-override/override.yml), not here. Envoy Gateway owns ingress and
+    # Longhorn is not installed, so `local-path` is the only StorageClass.
+    # node-ip / advertise-address stay on eno1 (192.168.1.62), NOT the tailnet: the
+    # k3s unit is only After=network-online.target, which does not wait for
+    # tailscale0 (Linuxbrew sh.brew.tailscale.service comes up later). Binding node-ip
+    # to a not-yet-present /32 reproduces the etcd `bind: cannot assign requested
+    # address` crash-loop recorded below. The tailnet IP is carried as a SAN instead.
     server_config_yaml: |
       cluster-init: true
-      node-ip: 192.168.1.50
-      advertise-address: 192.168.1.50
+      node-ip: 192.168.1.62
+      advertise-address: 192.168.1.62
       tls-san:
-          - 100.100.62.1
+          - 100.100.1.62
+          - 192.168.1.62
       kubelet-arg:
           - "config=/etc/rancher/k3s/kubelet.yaml"
 

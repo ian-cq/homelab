@@ -4,6 +4,88 @@ Step-by-step record of every command executed to bring up the k3s cluster on `qu
 
 ---
 
+## 0. Base Node Bootstrap (Debian 13)
+
+### 0.1 Passwordless `sudo` for `ianqchan`
+
+Configure `NOPASSWD` sudo on login so automation and SSH sessions can run `sudo` non-interactively (or edit with `sudo EDITOR=vi visudo`):
+
+```bash
+echo 'ianqchan ALL=(ALL:ALL) NOPASSWD:ALL' | sudo tee /etc/sudoers.d/ianqchan-nopasswd >/dev/null \
+  && sudo chmod 440 /etc/sudoers.d/ianqchan-nopasswd \
+  && sudo visudo -c
+```
+
+### 0.2 System prerequisites & Homebrew
+
+Run the dotfiles prerequisite script (installs `build-essential`, `procps`, `curl`, `file`, `git`, and Homebrew):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ian-cq/dotfiles/main/scripts/prereqs.sh | bash
+```
+
+Expose Homebrew binaries to `sudo` (required for `sudo brew ...` and `sudo tailscale ...` since `sudo` resets `PATH` to `secure_path`). Keep the `Defaults` line on a single unwrapped line:
+
+```bash
+echo 'Defaults secure_path="/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"' | sudo tee /etc/sudoers.d/linuxbrew-path >/dev/null && sudo chmod 440 /etc/sudoers.d/linuxbrew-path && sudo visudo -c
+```
+
+### 0.3 Dotfiles & `Brewfile.Linux`
+
+```bash
+git clone https://github.com/ian-cq/dotfiles.git ~/Documents/dotfiles
+brew bundle --file=~/Documents/dotfiles/homebrew/Brewfile.Linux
+```
+
+### 0.4 Tailscale
+
+Start the `tailscaled` service via Homebrew and authenticate:
+
+```bash
+sudo --preserve-env=HOME /home/linuxbrew/.linuxbrew/bin/brew services start tailscale
+sudo tailscale up
+```
+
+*(Once `/etc/sudoers.d/linuxbrew-path` is in place, `sudo brew ...` and `sudo tailscale ...` work without full paths.)*
+
+### 0.5 1Password CLI (`op`)
+
+`unzip` (and `zip`) from Homebrew are required to unpack `.zip` casks like `1password-cli`:
+
+```bash
+brew install unzip zip 1password-cli
+op account add   # sign-in address: my.1password.com
+eval $(op signin)
+```
+
+### 0.6 LVM & Partition Resizing
+
+Inspect block devices, volume groups, and logical volumes:
+
+```bash
+lsblk
+sudo vgs
+sudo lvs
+df -h
+```
+
+Resize LVM logical volumes and their filesystems (`--resizefs`):
+
+```bash
+sudo lvresize -L 30G --resizefs /dev/quanianitis-vg/root
+sudo lvresize -L 15G --resizefs /dev/quanianitis-vg/var
+sudo lvresize -L 50G --resizefs /dev/quanianitis-vg/home
+```
+
+If an underlying disk partition was expanded first, grow the partition and physical volume before `lvresize`:
+
+```bash
+sudo growpart /dev/nvme0n1 3
+sudo pvresize /dev/nvme0n1p3
+```
+
+---
+
 ## 1. NVIDIA Driver Fix
 
 The NVIDIA driver packages (550.163.01) were already installed via `apt`, but the kernel module had never been built because `dkms` was present and kernel headers were missing. The `nouveau` open-source driver was claiming the GPU.
