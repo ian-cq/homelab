@@ -12,7 +12,6 @@ resources:
   - grafana.yaml
   - external-secrets.yaml
   - kube-state-metrics.yaml
-  - metrics-server.yaml
   - opentelemetry.yaml
   - kuberay-operator.yaml
   - cert-manager.yaml
