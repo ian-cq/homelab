@@ -7,12 +7,22 @@
 # `Jwks doesn't have key to match kid or alg from Jwt` at the Envoy
 # public-oidc listener. See the comment in values.yaml.
 #
-# local-path (the only StorageClass here since longhorn was dropped) is
-# node-local and RWO, which is why Dex stays at replicaCount: 1.
+# The local-path PV is node-local and RWO, which is why Dex stays at
+# replicaCount: 1. `local-path` also ships reclaimPolicy: Delete, so the
+# PV (and /var/lib/rancher/k3s/storage/<pv>_gateway_dex-data) would be
+# removed along with the signing keys if this claim were ever deleted —
+# hence Prune=false below, since the Argo app runs prune: true.
+#
+# Out-of-band, not expressible in this file: the bound PV is patched to
+# reclaimPolicy Retain (`kubectl patch pv <pv-for-dex-data> -p
+# '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'`). Recreate the
+# claim or rebuild the cluster and the PV comes back as Delete again.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: dex-data
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
   labels:
     app.kubernetes.io/name: dex
 spec:
