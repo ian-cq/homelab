@@ -115,7 +115,7 @@ spec:
         fsGroup: 33
       containers:
         - name: firefly
-          image: fireflyiii/core:version-6.6.3
+          image: fireflyiii/core:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
